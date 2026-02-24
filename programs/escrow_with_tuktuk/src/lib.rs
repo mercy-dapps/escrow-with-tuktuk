@@ -29,4 +29,8 @@ pub mod escrow_with_tuktuk {
     pub fn refund_after_2_days(ctx: Context<RefundAfter2Days>) -> Result<()> {
         ctx.accounts.refund_and_close_vault_after_2_days_of_no_taker()
     }
+
+    // pub fn schedule(ctx: Context<Schedule>, task_id: u16) -> Result<()> {
+    //     ctx.accounts.schedule(task_id, &ctx.bumps)
+    // }
 }
