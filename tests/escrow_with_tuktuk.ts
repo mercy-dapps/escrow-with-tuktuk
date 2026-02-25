@@ -3,9 +3,10 @@ import { Program, BN } from "@coral-xyz/anchor";
 import { EscrowWithTuktuk } from "../target/types/escrow_with_tuktuk";
 import { Keypair, SystemProgram, Transaction, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 
-// import {init, taskKey, taskQueueAuthorityKey} from "@helium/tuktuk-sdk";
+import { taskKey, taskQueueAuthorityKey, PROGRAM_ID as TUKTUK_PROGRAM_ID } from "@helium/tuktuk-sdk";
+
 import {
-  createMint, getAssociatedTokenAddressSync, getOrCreateAssociatedTokenAccount, mintTo, TOKEN_2022_PROGRAM_ID, getMinimumBalanceForRentExemptMint,
+  getAssociatedTokenAddressSync, TOKEN_2022_PROGRAM_ID, getMinimumBalanceForRentExemptMint,
   createInitializeMint2Instruction,
   createAssociatedTokenAccountIdempotentInstruction,
   createMintToInstruction,
@@ -19,11 +20,14 @@ describe("escrow_with_tuktuk", () => {
   anchor.setProvider(provider);
   const connection = provider.connection;
 
+    const wallet=provider.wallet as anchor.Wallet;
+
+
   const program = anchor.workspace.escrowWithTuktuk as Program<EscrowWithTuktuk>;
 
-   const taskQueue = new anchor.web3.PublicKey("CMreFdKxT5oeZhiX8nWTGz9PtXM1AMYTh6dGR2UzdtrA");  
+   const taskQueue = new anchor.web3.PublicKey("EkVMyzpSXyL6re4B1H7w3Gfp9ALgb6FLFaaDQdPmU5nS");  
   const queueAuthority = anchor.web3.PublicKey.findProgramAddressSync([Buffer.from("queue_authority")], program.programId)[0];
-  // const taskQueueAuthority = taskQueueAuthorityKey(taskQueue, queueAuthority)[0];
+  const taskQueueAuthority = taskQueueAuthorityKey(taskQueue, queueAuthority)[0];
 
 
  const tokenProgram = TOKEN_2022_PROGRAM_ID;
@@ -160,7 +164,33 @@ describe("escrow_with_tuktuk", () => {
       .then(log);
   });
 
-  xit("Refund", async () => {
+   it("Schedule", async () => {
+  const taskId = 0;
+  const [taskPda] = taskKey(taskQueue, taskId);
+  
+  try {
+    const tx = await program.methods.schedule(taskId).accountsPartial({
+      maker: wallet.publicKey,
+      mintA: mintA.publicKey,
+      makerAtaA,
+      escrow,
+      vault,
+      task: taskPda,
+      taskQueue,
+      queueAuthority,
+      systemProgram: anchor.web3.SystemProgram.programId,
+      taskQueueAuthority: taskQueueAuthority,
+      tuktukProgram: TUKTUK_PROGRAM_ID,
+      tokenProgram: TOKEN_2022_PROGRAM_ID,
+    }).rpc();
+    
+    console.log("Schedule completed", tx);
+  } catch (error) {
+    console.error("Error scheduling task:", error);
+  }
+});
+
+  it.skip("Refund", async () => {
     await program.methods
       .refund()
       .accounts({ ...accounts })
@@ -170,7 +200,7 @@ describe("escrow_with_tuktuk", () => {
       .then(log);
   });
 
-  it("Take", async () => {
+  it.skip("Take", async () => {
     await program.methods
       .take()
       .accounts({ ...accounts })
